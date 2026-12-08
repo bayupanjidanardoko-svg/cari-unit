@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cari Unit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Cari Unit</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--mute:#68707a;--line:#e3e6ea;--acc:#1f6feb;
+        --ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--chip:#eef1f4}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);
+         padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  h1{font-size:17px;margin:0}
+  .info{color:var(--mute);font-size:12px}
+  button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
+  button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  main{max-width:900px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+  input,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--card);color:var(--ink)}
+  textarea{min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px;scrollbar-width:none}
+  .chip{flex:none;background:var(--chip);border:1px solid transparent;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+  .chip.on{background:#ddeafe;border-color:var(--acc);color:#0b3d91}
+  .count{margin:8px 0;color:var(--mute);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .np{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+  .unit{margin:2px 0}
+  .where{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .tag{font-size:13px;background:var(--chip);border-radius:6px;padding:1px 8px}
+  .tag b{font-weight:600}
+  .meta{color:var(--mute);font-size:12px;margin-top:4px}
+  .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .st.ok{background:#dafbe1;color:var(--ok)} .st.sold{background:#ffebe9;color:var(--bad)} .st.oth{background:#fff8c5;color:var(--warn)}
+  mark{background:#fff3a3;padding:0}
+  pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;margin:0;font-size:14px;min-height:40px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  .modes button{font-size:13px;padding:8px 4px}
+  .notes{padding-left:18px;font-size:13px} .notes li{margin:3px 0}
+  .err{color:var(--bad)}
+  .set label{display:block;font-weight:600;margin:12px 0 4px}
+  .set p{color:var(--mute);font-size:13px;margin:4px 0}
+  .off{background:#fff8c5;color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Cari Unit</h1>
+    <span style="flex:1"></span>
+    <button id="reload" title="Ambil data terbaru">↻ Muat ulang</button>
+    <button id="tabSet" title="Pengaturan">⚙</button>
+  </div>
+  <div class="info" id="info">Memuat…</div>
+  <div class="tabs">
+    <button id="tabCari" class="on">Cari</button>
+    <button id="tabList">Daftar nopol</button>
+  </div>
+</header>
+
+<main>
+  <div class="off" id="offline" hidden>Tidak ada internet. Memakai data tersimpan.</div>
+
+  <section id="pCari">
+    <input type="search" id="q" placeholder="Nopol, merek, tipe, warna, tahun, cabang, lokasi…" autocomplete="off">
+    <div class="chips" id="chipsStore"></div>
+    <div class="chips" id="chipsStatus"></div>
+    <div class="count" id="count"></div>
+    <div id="res"></div>
+  </section>
+
+  <section id="pList" hidden>
+    <p class="info" style="margin-top:0">Tempel daftar mobil + nopol (satu unit per baris).</p>
+    <textarea id="ta" placeholder="TESLA MODEL 3 AT	B 1007 UDO&#10;OUTLANDER AT	B 1701 QK"></textarea>
+    <div class="modes">
+      <button data-m="cabang" class="mode on">Nopol - Cabang</button>
+      <button data-m="lokasi" class="mode">Nopol - Lokasi</button>
+      <button data-m="lengkap" class="mode">Lokasi + Cabang</button>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px">
+      <span class="info" id="listInfo"></span>
+      <button id="copy">Salin hasil</button>
+    </div>
+    <pre id="out"></pre>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <section id="pSet" class="set" hidden>
+    <label for="sLink">Link Google Sheet stok</label>
+    <input id="sLink" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
+    <p>Sheet harus bisa dibuka "siapa saja yang punya link". Link hanya disimpan di HP ini.</p>
+    <label for="sTab">Nama tab</label>
+    <input id="sTab" value="DASHBOARD UNIT" autocomplete="off">
+    <div class="row" style="margin-top:12px">
+      <button id="sSave" class="on">Simpan &amp; muat data</button>
+      <span class="info" id="sMsg"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+const CACHE_KEY = "cariUnit.v1", CFG_KEY = "cariUnit.cfg";
+const $ = id => document.getElementById(id);
+
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch {}
+let units = [];
+let fStore = new Set(), fStatus = new Set();
+let mode = "cabang";
+
+/* ---------- data ---------- */
+const norm = s => (s ?? "").toString().toUpperCase().replace(/\s+/g, "");
+const clean = v => { v = (v ?? "").toString().trim(); return v === "None" || v === "null" ? "" : v; };
+const plateParts = cell => cell.toUpperCase().split(/[\/,\s]+/).filter(Boolean);
+const sheetId = link => (link.match(/\/d\/([\w-]{20,})/) || link.match(/^([\w-]{20,})$/) || [])[1] || "";
+
+function fromTable(t) {
+  const H = t.cols.map(c => (c.label || "").trim().toLowerCase());
+  const ix = n => H.indexOf(n);
+  const I = {np:ix("no polisi"), brand:ix("brand"), model:ix("model"), type:ix("type"), warna:ix("warna"),
+             tahun:ix("tahun"), store:ix("store"), status:ix("status"), lokasi:ix("lokasi"), kunci:ix("kode kunci")};
+  if (I.np < 0 || I.store < 0) throw new Error("Kolom 'No Polisi' / 'Store' tidak ditemukan. Cek nama tab.");
+  const cell = (r, i) => { if (i < 0 || !r.c[i]) return ""; const c = r.c[i]; return clean(c.f ?? c.v); };
+  const out = [];
+  for (const r of t.rows) {
+    const np = cell(r, I.np); if (!np) continue;
+    const u = {np}; for (const k in I) if (k !== "np") u[k] = cell(r, I[k]);
+    if (u.tahun) u.tahun = u.tahun.replace(/[.,]0+$/, "");
+    out.push(u);
+  }
+  return out;
+}
+
+function prep(list) {
+  for (const u of list) {
+    u.parts = plateParts(u.np);
+    u.hay = [u.np, u.parts.join(" "), u.brand, u.model, u.type, u.warna, u.tahun, u.store, u.status, u.lokasi, u.kunci]
+      .join(" ").toUpperCase();
+  }
+  return list;
+}
+
+function load() {
+  const id = sheetId(cfg.link || "");
+  if (!id) { $("info").textContent = "Isi link Google Sheet dulu."; tab("set"); return; }
+  if (!navigator.onLine) { $("offline").hidden = false; return; }
+  $("offline").hidden = true;
+  $("info").textContent = "Mengambil data terbaru…";
+  const cb = "gv" + Date.now();
+  const s = document.createElement("script");
+  const timer = setTimeout(() => fail("Waktu habis. Cek internet."), 30000);
+  window[cb] = resp => {
+    clearTimeout(timer); delete window[cb]; s.remove();
+    try {
+      if (resp.status === "error") throw new Error(resp.errors?.[0]?.detailed_message || "Sheet tidak bisa dibaca.");
+      units = prep(fromTable(resp.table));
+      localStorage.setItem(CACHE_KEY, JSON.stringify({t: Date.now(), units: units.map(({parts, hay, ...u}) => u)}));
+      setInfo(Date.now(), false);
+      $("sMsg").textContent = "";
+      refreshAll();
+    } catch (e) { fail(e.message); }
+  };
+  s.onerror = () => { clearTimeout(timer); fail("Gagal memuat. Pastikan sheet dibuka untuk 'siapa saja yang punya link'."); };
+  s.src = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?headers=1&sheet=${encodeURIComponent(cfg.tab || "DASHBOARD UNIT")}`
+        + `&tqx=responseHandler:${cb}&_=${Date.now()}`;
+  document.head.appendChild(s);
+}
+function fail(msg) {
+  $("info").innerHTML = `<span class="err">${esc(msg)}</span>` + (units.length ? " (pakai data tersimpan)" : "");
+  $("sMsg").textContent = msg;
+}
+function setInfo(t, cached) {
+  const d = new Date(t);
+  $("info").textContent = `${units.length} unit · data ${cached ? "tersimpan" : "terbaru"} ${d.toLocaleString("id-ID", {dateStyle: "short", timeStyle: "short"})}`;
+}
+
+/* ---------- tab Cari ---------- */
+const esc = s => (s ?? "").toString().replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function hl(text, terms) {
+  let h = esc(text);
+  for (const t of terms) if (t.length > 1) h = h.replace(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), m => `<mark>${m}</mark>`);
+  return h;
+}
+const stCls = s => /^available$/i.test(s) ? "ok" : /^sold$/i.test(s) ? "sold" : "oth";
+
+function search() {
+  const raw = $("q").value.trim().toUpperCase();
+  const terms = raw.split(/\s+/).filter(Boolean);
+  const rawN = raw.replace(/\s+/g, "");
+  let res = units.filter(u =>
+    (!fStore.size || fStore.has(u.store || "-")) &&
+    (!fStatus.size || fStatus.has(u.status || "-")) &&
+    (!terms.length || terms.every(t => u.hay.includes(t)) || (rawN.length >= 3 && u.parts.some(p => p.includes(rawN)))));
+  if (rawN) res.sort((a, b) => (b.parts.includes(rawN)) - (a.parts.includes(rawN)) ||
+                               (b.parts.some(p => p.startsWith(rawN))) - (a.parts.some(p => p.startsWith(rawN))));
+  const max = 200;
+  $("count").textContent = units.length ? `${res.length} unit ditemukan` + (res.length > max ? ` (${max} pertama ditampilkan)` : "") : "";
+  $("res").innerHTML = res.slice(0, max).map(u => `<div class="card">
+    <div class="top"><span class="np">${hl(u.np, terms)}</span><span class="st ${stCls(u.status)}">${esc(u.status || "-")}</span></div>
+    <div class="unit">${hl([u.brand, u.model, u.type].filter(x => x && x !== "-").join(" "), terms)}</div>
+    <div class="where"><span class="tag">Cabang <b>${hl(u.store || "-", terms)}</b></span><span class="tag">Lokasi <b>${hl(u.lokasi || "-", terms)}</b></span></div>
+    <div class="meta">${[u.tahun, u.warna, u.kunci && "Kunci " + u.kunci].filter(Boolean).map(x => hl(x, terms)).join(" · ")}</div>
+  </div>`).join("");
+}
+
+function chips(el, key, set) {
+  const counts = {};
+  for (const u of units) { const v = u[key] || "-"; counts[v] = (counts[v] || 0) + 1; }
+  el.innerHTML = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([v, n]) => `<span class="chip${set.has(v) ? " on" : ""}" data-v="${esc(v)}">${esc(v)} · ${n}</span>`).join("");
+  el.onclick = e => { const c = e.target.closest(".chip"); if (!c) return;
+    const v = c.dataset.v; set.has(v) ? set.delete(v) : set.add(v); c.classList.toggle("on"); search(); };
+}
+
+/* ---------- tab Daftar nopol ---------- */
+const PLATE = /(?<![A-Z0-9])([A-Z]{1,2}) ?(\d{1,4}) ?([A-Z]{1,3})(?![A-Z0-9])/g;
+function parseList(text) {
+  const res = [];
+  for (let line of text.split(/\r?\n/)) {
+    line = line.toUpperCase().trim(); if (!line) continue;
+    const head = line.includes(" - ") ? line.split(" - ")[0] : line;
+    const hits = [...head.matchAll(PLATE)]; if (!hits.length) continue;
+    const [, a, b, c] = hits[hits.length - 1];
+    res.push({disp: `${a} ${b} ${c}`, key: a + b + c});
+  }
+  return res;
+}
+
+function lookupList() {
+  const items = parseList($("ta").value);
+  const lines = [], notes = [];
+  for (const {disp, key} of items) {
+    let hits = units.filter(u => u.parts.includes(key)), fuzzy = false;
+    if (!hits.length) {
+      const m = key.match(/^([A-Z]+)(\d+)([A-Z]*)$/), pre = m[1] + m[2], suf = new Set(m[3]);
+      const near = units.filter(u => u.parts.some(p => p.startsWith(pre) && /^[A-Z]{1,3}$/.test(p.slice(pre.length))
+                                                    && [...p.slice(pre.length)].every(ch => suf.has(ch))));
+      if (near.length) { hits = near.slice(0, 1); fuzzy = true;
+        notes.push(`${disp}: di sheet tertulis <b>${esc(near[0].np)}</b> (${esc(near[0].brand)} ${esc(near[0].model)}), kemungkinan salah ketik.`); }
+    }
+    if (!hits.length) { lines.push(`${disp} - TIDAK ADA DI DASHBOARD UNIT`); notes.push(`${disp}: tidak ditemukan.`); continue; }
+    const u = hits[0];
+    let s = mode === "cabang" ? `${disp} - ${u.store}` : mode === "lokasi" ? `${disp} - ${u.lokasi}` : `${disp} - ${u.lokasi} - ${u.store}`;
+    if (/^sold$/i.test(u.status)) s += " (SOLD)";
+    lines.push(s);
+    if (u.status && !/^(available|sold)$/i.test(u.status)) notes.push(`${disp}: status "${esc(u.status)}".`);
+    if (hits.length > 1) notes.push(`${disp}: muncul ${hits.length} kali di sheet, dipakai yang pertama.`);
+    if (!fuzzy && norm(u.np) !== key) notes.push(`${disp}: di sheet ditulis <b>${esc(u.np)}</b>.`);
+  }
+  $("out").textContent = lines.join("\n");
+  $("notes").innerHTML = notes.map(n => `<li>${n}</li>`).join("");
+  $("listInfo").textContent = items.length ? `${items.length} nopol` : "";
+}
+
+/* ---------- UI ---------- */
+function refreshAll() { chips($("chipsStore"), "store", fStore); chips($("chipsStatus"), "status", fStatus); search(); lookupList(); }
+
+$("q").addEventListener("input", search);
+$("ta").addEventListener("input", lookupList);
+$("reload").onclick = load;
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b)); mode = b.dataset.m; lookupList(); });
+$("copy").onclick = async () => {
+  const t = $("out").textContent; if (!t) return;
+  try { await navigator.clipboard.writeText(t); }
+  catch { const r = document.createRange(); r.selectNodeContents($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); }
+  $("copy").textContent = "Tersalin ✓"; setTimeout(() => $("copy").textContent = "Salin hasil", 1500);
+};
+function tab(which) {
+  $("pCari").hidden = which !== "cari"; $("pList").hidden = which !== "list"; $("pSet").hidden = which !== "set";
+  $("tabCari").classList.toggle("on", which === "cari"); $("tabList").classList.toggle("on", which === "list");
+  $("tabSet").classList.toggle("on", which === "set");
+}
+$("tabCari").onclick = () => tab("cari");
+$("tabList").onclick = () => tab("list");
+$("tabSet").onclick = () => { $("sLink").value = cfg.link || ""; $("sTab").value = cfg.tab || "DASHBOARD UNIT"; tab("set"); };
+$("sSave").onclick = () => {
+  const link = $("sLink").value.trim();
+  if (!sheetId(link)) { $("sMsg").textContent = "Link tidak dikenali."; return; }
+  cfg = {link, tab: $("sTab").value.trim() || "DASHBOARD UNIT"};
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  $("sMsg").textContent = "Tersimpan.";
+  tab("cari"); load();
+};
+addEventListener("online", load);
+addEventListener("offline", () => $("offline").hidden = false);
+
+// tampilkan data tersimpan dulu (instan, juga saat offline), lalu ambil yang terbaru
+try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c?.units?.length) { units = prep(c.units); setInfo(c.t, true); refreshAll(); } } catch {}
+load();
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
