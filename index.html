@@ -3,80 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f6feb">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cari Unit">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Cari Unit</title>
 <style>
-  :root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--mute:#68707a;--line:#e3e6ea;--acc:#1f6feb;
-        --ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--chip:#eef1f4}
+  :root{--bg:#f2f2f7;--card:#fff;--ink:#111;--mute:#8a8a8e;--line:rgba(60,60,67,.12);--acc:#0a84ff;--fill:rgba(118,118,128,.12);
+        --ok:#248a3d;--okbg:rgba(52,199,89,.15);--warn:#a05a00;--warnbg:rgba(255,159,10,.16);--bad:#d70015;--badbg:rgba(255,59,48,.13);
+        --accbg:rgba(10,132,255,.12);--bar:rgba(249,249,249,.86);--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);--mark:rgba(255,204,0,.35)}
+  @media (prefers-color-scheme: dark){
+    :root{--bg:#000;--card:#1c1c1e;--ink:#f2f2f7;--mute:#8d8d93;--line:rgba(84,84,88,.45);--fill:rgba(118,118,128,.24);
+          --ok:#30d158;--okbg:rgba(48,209,88,.16);--warn:#ffb340;--warnbg:rgba(255,159,10,.18);--bad:#ff6961;--badbg:rgba(255,69,58,.18);
+          --accbg:rgba(10,132,255,.22);--bar:rgba(22,22,24,.86);--shadow:none;--mark:rgba(255,214,10,.3)}
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);
-         padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
-  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  h1{font-size:17px;margin:0}
-  .info{color:var(--mute);font-size:12px}
-  button{font:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;color:var(--ink)}
-  button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-  main{max-width:900px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
-  input,textarea{width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--card);color:var(--ink)}
-  textarea{min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
-  .chips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px;scrollbar-width:none}
-  .chip{flex:none;background:var(--chip);border:1px solid transparent;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
-  .chip.on{background:#ddeafe;border-color:var(--acc);color:#0b3d91}
-  .count{margin:8px 0;color:var(--mute);font-size:13px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  html{background:var(--bg)}
+  body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+  [hidden]{display:none!important}
+
+  /* header besar ala iOS */
+  header{position:sticky;top:0;z-index:5;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+         padding:calc(10px + env(safe-area-inset-top)) 18px 10px;border-bottom:.5px solid var(--line)}
+  .hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.02em;margin:0}
+  .info{color:var(--mute);font-size:13px;margin-top:3px}
+  .icon-btn{width:36px;height:36px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--acc);flex:none}
+  .icon-btn svg{width:19px;height:19px}
+  .icon-btn.spin svg{animation:spin 1s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}
+
+  main{max-width:720px;margin:0 auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+
+  /* pencarian */
+  .search{position:relative;margin:2px 0 4px}
+  .search svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+  .search input{padding-left:36px}
+  input,textarea{width:100%;font:inherit;font-size:17px;border:0;border-radius:12px;padding:10px 12px;background:var(--fill);color:var(--ink);outline:none;-webkit-appearance:none;appearance:none}
+  input::placeholder,textarea::placeholder{color:var(--mute)}
+  input:focus,textarea:focus{box-shadow:0 0 0 2px var(--accbg)}
+  textarea{min-height:150px;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:14px;background:var(--card);box-shadow:var(--shadow)}
+
+  /* chip filter */
+  .chips,.seg{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar,.seg::-webkit-scrollbar{display:none}
+  .chip,.seg button{flex:none;background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:7px 13px;font-size:14px;white-space:nowrap;cursor:pointer;
+       border:.5px solid var(--line);transition:background .15s,color .15s}
+  .chip.on,.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .count{margin:16px 4px 8px;color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+
+  /* kartu */
+  .card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow)}
   .card .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
-  .np{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
-  .unit{margin:2px 0}
-  .where{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-  .tag{font-size:13px;background:var(--chip);border-radius:6px;padding:1px 8px}
-  .tag b{font-weight:600}
-  .meta{color:var(--mute);font-size:12px;margin-top:4px}
-  .st{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
-  .st.ok{background:#dafbe1;color:var(--ok)} .st.sold{background:#ffebe9;color:var(--bad)} .st.oth{background:#fff8c5;color:var(--warn)}
-  mark{background:#fff3a3;padding:0}
-  pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;white-space:pre-wrap;margin:0;font-size:14px;min-height:40px}
-  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
-  .modes button{font-size:13px;padding:8px 4px}
-  .notes{padding-left:18px;font-size:13px} .notes li{margin:3px 0}
-  .err{color:var(--bad)}
-  .set label{display:block;font-weight:600;margin:12px 0 4px}
-  .set p{color:var(--mute);font-size:13px;margin:4px 0}
-  .off{background:#fff8c5;color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:8px}
-  .tabs{grid-template-columns:1fr 1fr 1fr}
-  .seg{display:flex;gap:6px;overflow-x:auto;margin:10px 0 4px;padding-bottom:4px;scrollbar-width:none}
-  .seg button{flex:none;font-size:13px;padding:6px 11px;border-radius:999px}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px;margin-top:6px}
+  .np{font-weight:700;font-size:18px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .unit{margin:3px 0 0;font-size:15px}
+  .where{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .tag{font-size:12px;color:var(--mute);background:var(--bg);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:1px}
+  .tag b{font-weight:600;font-size:15px;color:var(--ink)}
+  .meta{color:var(--mute);font-size:13px;margin-top:8px}
+  .st{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .st.ok{background:var(--okbg);color:var(--ok)} .st.sold{background:var(--badbg);color:var(--bad)} .st.oth{background:var(--warnbg);color:var(--warn)}
+  mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+
+  /* daftar nopol */
+  .lead{color:var(--mute);font-size:14px;margin:0 4px 8px}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);background:var(--fill);border-radius:10px;padding:2px;margin:12px 0}
+  .modes button{font-size:13px;font-weight:500;padding:7px 4px;border-radius:8px}
+  .modes button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  pre{background:var(--card);border-radius:16px;padding:14px 16px;white-space:pre-wrap;margin:0;font:15px/1.6 ui-monospace,"SF Mono",Consolas,monospace;min-height:52px;box-shadow:var(--shadow)}
+  .notes{padding-left:20px;font-size:14px;color:var(--mute)} .notes li{margin:4px 0} .notes b{color:var(--ink)}
+  .btn{background:var(--acc);color:#fff;font-weight:600;border-radius:12px;padding:11px 18px;font-size:16px}
+  .btn.light{background:var(--accbg);color:var(--acc)}
+  .btn{white-space:nowrap}
+  .btn.small{padding:7px 14px;font-size:14px;border-radius:999px}
+  .err{color:var(--bad);font-size:14px}
+  .off{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:9px 12px;font-size:14px;margin-bottom:10px}
+
+  /* setelan: grup ala iOS */
+  .set .grp{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:6px}
+  .set label{display:block;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin:22px 4px 7px}
+  .set .grp input{background:transparent;border-radius:0;padding:13px 16px;font-size:16px}
+  .set .grp input:focus{box-shadow:none}
+  .set p{color:var(--mute);font-size:13px;margin:6px 4px}
+  .set .btn{width:100%;margin-top:24px}
+
+  /* bengkel */
+  .lock{background:var(--card);border-radius:18px;padding:28px 22px;margin-top:10px;text-align:center;box-shadow:var(--shadow)}
+  .lock .ico{width:56px;height:56px;border-radius:16px;background:var(--accbg);color:var(--acc);display:grid;place-items:center;margin:0 auto 14px}
+  .lock .ico svg{width:28px;height:28px}
+  .lock b{font-size:18px}
+  .lock p{margin:8px 0 18px;color:var(--mute);font-size:14px}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:14px;margin-top:10px;padding-top:10px;border-top:.5px solid var(--line)}
   .kv dt{color:var(--mute)} .kv dd{margin:0}
-  .qc{font-size:13px;background:#ddeafe;color:#0b3d91;border-radius:6px;padding:1px 8px;font-weight:600}
-  .item{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}
-  .bar{grid-column:1/3;height:6px;background:var(--chip);border-radius:3px;overflow:hidden}
-  .bar i{display:block;height:100%;background:var(--ok)}
-  .bar i.lo{background:var(--bad)} .bar i.mid{background:#d4a72c}
-  .item small{grid-column:1/3;color:var(--mute)}
-  .lock{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
-  .lock p{margin:6px 0;color:var(--mute);font-size:13px}
+  .qc{font-size:12px;font-weight:600;background:var(--accbg);color:var(--acc);border-radius:999px;padding:3px 10px}
+  .item{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:14px;padding:10px 0 2px;border-top:.5px solid var(--line);margin-top:8px}
+  .bar{grid-column:1/3;height:6px;background:var(--fill);border-radius:3px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+  .bar i.lo{background:var(--bad)} .bar i.mid{background:#ff9f0a}
+  .item small{grid-column:1/3;color:var(--mute);font-size:12px}
+  .bhead{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px}
+  .bhead #bInfo{flex-basis:100%;order:2}
+
+  /* tab bar bawah */
+  nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);
+         background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+         border-top:.5px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  nav.tabbar button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:500;color:var(--mute);padding:2px 0}
+  nav.tabbar svg{width:25px;height:25px}
+  nav.tabbar button.on{color:var(--acc)}
+  @media (min-width:900px){ nav.tabbar{max-width:520px;margin:0 auto 14px;border-radius:22px;border:.5px solid var(--line);padding-bottom:6px} }
 </style>
 </head>
 <body>
 <header>
-  <div class="row">
-    <h1>Cari Unit</h1>
-    <span style="flex:1"></span>
-    <button id="reload" title="Ambil data terbaru">↻ Muat ulang</button>
-    <button id="tabSet" title="Pengaturan">⚙</button>
-  </div>
-  <div class="info" id="info">Memuat…</div>
-  <div class="tabs">
-    <button id="tabCari" class="on">Cari</button>
-    <button id="tabList">Daftar nopol</button>
-    <button id="tabBkl">Bengkel 🔒</button>
+  <div class="hrow">
+    <div style="min-width:0">
+      <h1 id="title">Cari Unit</h1>
+      <div class="info" id="info">Memuat…</div>
+    </div>
+    <button id="reload" class="icon-btn" title="Ambil data terbaru" aria-label="Muat ulang">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
   </div>
 </header>
 
@@ -84,7 +138,10 @@
   <div class="off" id="offline" hidden>Tidak ada internet. Memakai data tersimpan.</div>
 
   <section id="pCari">
-    <input type="search" id="q" placeholder="Nopol, merek, tipe, warna, tahun, cabang, lokasi…" autocomplete="off">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="Nopol, merek, warna, lokasi…" autocomplete="off">
+    </div>
     <div class="chips" id="chipsStore"></div>
     <div class="chips" id="chipsStatus"></div>
     <div class="count" id="count"></div>
@@ -92,16 +149,16 @@
   </section>
 
   <section id="pList" hidden>
-    <p class="info" style="margin-top:0">Tempel daftar mobil + nopol (satu unit per baris).</p>
+    <p class="lead">Tempel daftar mobil + nopol, satu unit per baris.</p>
     <textarea id="ta" placeholder="TESLA MODEL 3 AT	B 1007 UDO&#10;OUTLANDER AT	B 1701 QK"></textarea>
     <div class="modes">
-      <button data-m="cabang" class="mode on">Nopol - Cabang</button>
-      <button data-m="lokasi" class="mode">Nopol - Lokasi</button>
-      <button data-m="lengkap" class="mode">Lokasi + Cabang</button>
+      <button data-m="cabang" class="mode on">Cabang</button>
+      <button data-m="lokasi" class="mode">Lokasi</button>
+      <button data-m="lengkap" class="mode">Keduanya</button>
     </div>
-    <div class="row" style="justify-content:space-between;margin-bottom:6px">
-      <span class="info" id="listInfo"></span>
-      <button id="copy">Salin hasil</button>
+    <div class="row" style="justify-content:space-between;margin:4px 4px 8px">
+      <span class="info" id="listInfo" style="margin:0"></span>
+      <button id="copy" class="btn small light">Salin hasil</button>
     </div>
     <pre id="out"></pre>
     <ul class="notes" id="notes"></ul>
@@ -109,18 +166,25 @@
 
   <section id="pBkl" hidden>
     <div class="lock" id="bLock">
-      <b>Data bengkel hanya untuk akun yang punya akses</b>
-      <p>Masuk dengan akun Google yang diberi akses ke sheet bengkel. Data dibaca pakai akun itu, lalu disimpan di HP ini supaya bisa dilihat tanpa internet.</p>
-      <div class="row"><button id="bLogin" class="on">Masuk dengan Google &amp; muat data</button></div>
-      <p class="err" id="bErr"></p>
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <b>Khusus akun yang punya akses</b>
+      <p>Masuk dengan akun Google yang diberi akses ke sheet bengkel. Data disimpan di HP ini supaya bisa dilihat tanpa internet.</p>
+      <button id="bLogin" class="btn">Masuk dengan Google</button>
+      <p class="err" id="bErr" style="margin:12px 0 0"></p>
     </div>
     <div id="bMain" hidden>
-      <div class="row" style="justify-content:space-between">
-        <span class="info" id="bInfo"></span>
-        <span class="row"><button id="bReload">↻ Muat ulang</button><button id="bOut">Keluar</button></span>
+      <div class="bhead">
+        <span class="info" id="bInfo" style="margin:0"></span>
+        <span class="row" style="flex-wrap:nowrap">
+          <button id="bReload" class="btn small light">Muat ulang</button>
+          <button id="bOut" class="btn small light" style="color:var(--bad);background:var(--badbg)">Keluar</button>
+        </span>
       </div>
       <p class="err" id="bErr2"></p>
-      <input type="search" id="bq" placeholder="Nopol, merek, QC, bengkel…" autocomplete="off" style="margin-top:8px">
+      <div class="search" style="margin-top:6px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="bq" placeholder="Nopol, merek, QC, bengkel…" autocomplete="off">
+      </div>
       <div class="seg" id="bSeg"></div>
       <div class="count" id="bCount"></div>
       <div id="bRes"></div>
@@ -128,22 +192,27 @@
   </section>
 
   <section id="pSet" class="set" hidden>
-    <label for="sLink">Link Google Sheet stok</label>
-    <input id="sLink" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
-    <p>Sheet harus bisa dibuka "siapa saja yang punya link". Link hanya disimpan di HP ini.</p>
+    <label for="sLink">Sheet stok</label>
+    <div class="grp"><input id="sLink" placeholder="Tempel link Google Sheet" autocomplete="off"></div>
+    <p>Harus bisa dibuka "siapa saja yang punya link". Link hanya disimpan di HP ini.</p>
     <label for="sTab">Nama tab</label>
-    <input id="sTab" value="DASHBOARD UNIT" autocomplete="off">
-    <label for="sLink2">Link Google Sheet bengkel (menu Bengkel 🔒)</label>
-    <input id="sLink2" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
-    <p>Sheet ini tetap dibatasi. Yang bisa membuka hanya akun Google yang diberi akses.</p>
-    <label for="sClient">Client ID Google (kosongkan untuk pakai bawaan)</label>
-    <input id="sClient" placeholder="xxxxx.apps.googleusercontent.com" autocomplete="off">
-    <div class="row" style="margin-top:12px">
-      <button id="sSave" class="on">Simpan &amp; muat data</button>
-      <span class="info" id="sMsg"></span>
-    </div>
+    <div class="grp"><input id="sTab" value="DASHBOARD UNIT" autocomplete="off"></div>
+    <label for="sLink2">Sheet bengkel 🔒</label>
+    <div class="grp"><input id="sLink2" placeholder="Tempel link Google Sheet" autocomplete="off"></div>
+    <p>Tetap dibatasi. Hanya akun Google yang diberi akses yang bisa membuka.</p>
+    <label for="sClient">Client ID Google</label>
+    <div class="grp"><input id="sClient" placeholder="Kosongkan untuk pakai bawaan" autocomplete="off"></div>
+    <button id="sSave" class="btn">Simpan &amp; muat data</button>
+    <p id="sMsg" style="text-align:center;margin-top:10px"></p>
   </section>
 </main>
+
+<nav class="tabbar">
+  <button id="tabCari" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Cari</button>
+  <button id="tabList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></svg>Daftar</button>
+  <button id="tabBkl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Bengkel</button>
+  <button id="tabSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setelan</button>
+</nav>
 
 <script>
 const CACHE_KEY = "cariUnit.v1", CFG_KEY = "cariUnit.cfg";
@@ -191,7 +260,7 @@ function load() {
   if (!id) { $("info").textContent = "Isi link Google Sheet dulu."; tab("set"); return; }
   if (!navigator.onLine) { $("offline").hidden = false; return; }
   $("offline").hidden = true;
-  $("info").textContent = "Mengambil data terbaru…";
+  $("info").textContent = "Mengambil data terbaru…"; $("reload").classList.add("spin");
   const cb = "gv" + Date.now();
   const s = document.createElement("script");
   const timer = setTimeout(() => fail("Waktu habis. Cek internet."), 30000);
@@ -212,10 +281,12 @@ function load() {
   document.head.appendChild(s);
 }
 function fail(msg) {
+  $("reload").classList.remove("spin");
   $("info").innerHTML = `<span class="err">${esc(msg)}</span>` + (units.length ? " (pakai data tersimpan)" : "");
   $("sMsg").textContent = msg;
 }
 function setInfo(t, cached) {
+  $("reload").classList.remove("spin");
   const d = new Date(t);
   $("info").textContent = `${units.length} unit · data ${cached ? "tersimpan" : "terbaru"} ${d.toLocaleString("id-ID", {dateStyle: "short", timeStyle: "short"})}`;
 }
@@ -317,6 +388,9 @@ function tab(which) {
   $("pBkl").hidden = which !== "bkl";
   $("tabCari").classList.toggle("on", which === "cari"); $("tabList").classList.toggle("on", which === "list");
   $("tabSet").classList.toggle("on", which === "set"); $("tabBkl").classList.toggle("on", which === "bkl");
+  $("title").textContent = {cari: "Cari Unit", list: "Daftar Nopol", bkl: "Bengkel", set: "Setelan"}[which];
+  $("reload").hidden = $("info").hidden = which === "set" || which === "bkl";
+  scrollTo(0, 0);
 }
 $("tabCari").onclick = () => tab("cari");
 $("tabList").onclick = () => tab("list");

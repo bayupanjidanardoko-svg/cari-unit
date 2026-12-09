@@ -1,7 +1,7 @@
 // Simpan tampilan aplikasi di HP supaya bisa dibuka tanpa internet.
 // Data unit disimpan terpisah oleh index.html (localStorage).
 // Naikkan nomor versi setiap kali file aplikasi diubah.
-const CACHE = "cari-unit-v3";
+const CACHE = "cari-unit-v4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
